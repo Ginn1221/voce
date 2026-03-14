@@ -1,0 +1,295 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOCÊ</title>
+
+<style>
+body{
+background:#0a0a0a;
+color:#e8e8e8;
+font-family:monospace;
+text-align:center;
+padding:40px;
+}
+
+#container{
+max-width:800px;
+margin:auto;
+}
+
+.enigma{
+border:1px solid #333;
+padding:20px;
+margin-top:20px;
+}
+
+input, textarea{
+width:90%;
+padding:10px;
+margin:10px;
+background:#111;
+color:white;
+border:1px solid #333;
+}
+
+button{
+padding:10px 20px;
+background:#111;
+color:white;
+border:1px solid #444;
+cursor:pointer;
+}
+
+#adminPanel{
+display:none;
+margin-top:40px;
+border-top:1px solid #333;
+padding-top:20px;
+}
+
+#adminCorner{
+position:fixed;
+top:6px;
+right:10px;
+font-size:11px;
+color:#777;
+cursor:pointer;
+}
+
+#adminCorner:hover{
+color:white;
+}
+
+#respostasArea{
+margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="adminCorner" onclick="loginAdmin()">admin</div>
+
+<div id="container">
+
+<h1>VOCÊ</h1>
+
+<div id="areaEnigma"></div>
+
+<div id="adminPanel">
+<h2>Painel do Administrador</h2>
+
+<input id="titulo" placeholder="Título do enigma">
+<textarea id="texto" placeholder="Escreva o enigma"></textarea>
+
+<input id="resposta" placeholder="Respostas corretas (separe por vírgula)">
+<input id="dica" placeholder="Dica do enigma">
+
+<br>
+
+<button onclick="adicionarEnigma()">Adicionar enigma</button>
+<button onclick="limparTudo()">Apagar todos</button>
+<button onclick="verRespostas()">Ver respostas</button>
+
+<div id="respostasArea"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const senhaAdmin = "Mulatini";
+
+function loginAdmin(){
+
+const senha = prompt("Digite a senha de administrador");
+
+if(senha === senhaAdmin){
+
+const painel = document.getElementById("adminPanel");
+
+painel.style.display = painel.style.display === "block" ? "none" : "block";
+
+}else{
+alert("Senha incorreta");
+}
+
+}
+
+function adicionarEnigma(){
+
+const titulo = document.getElementById("titulo").value;
+const texto = document.getElementById("texto").value;
+
+const respostas = document
+.getElementById("resposta")
+.value
+.toLowerCase()
+.split(",")
+.map(r => r.trim());
+
+const dica = document.getElementById("dica").value;
+
+if(!titulo || !texto || respostas.length === 0){
+alert("Preencha todos os campos");
+return;
+}
+
+let enigmas = JSON.parse(localStorage.getItem("enigmas") || "[]");
+
+enigmas.push({
+titulo:titulo,
+texto:texto,
+resposta:respostas,
+dica:dica
+});
+
+localStorage.setItem("enigmas",JSON.stringify(enigmas));
+
+alert("Enigma criado");
+
+mostrarEnigma();
+
+}
+
+function limparTudo(){
+
+if(confirm("Deseja apagar tudo?")){
+
+localStorage.removeItem("enigmas");
+localStorage.removeItem("fase");
+localStorage.removeItem("respostasUsuarios");
+
+mostrarEnigma();
+
+}
+
+}
+
+function mostrarEnigma(){
+
+const area = document.getElementById("areaEnigma");
+
+let enigmas = JSON.parse(localStorage.getItem("enigmas") || "[]");
+let fase = parseInt(localStorage.getItem("fase") || "0");
+
+area.innerHTML = "";
+
+if(enigmas.length === 0){
+
+area.innerHTML = "<p>Nenhum enigma criado ainda.</p>";
+return;
+
+}
+
+if(fase >= enigmas.length){
+
+area.innerHTML = "<h2>Aguarde por mais</h2>";
+
+localStorage.setItem("fase",0);
+
+return;
+
+}
+
+const e = enigmas[fase];
+
+const div = document.createElement("div");
+div.className = "enigma";
+
+div.innerHTML = `
+<h3>${e.titulo}</h3>
+<p>${e.texto}</p>
+
+<input id="respostaUsuario" placeholder="Digite a resposta">
+<br>
+
+<button onclick="verificarResposta()">Enviar resposta</button>
+
+<br><br>
+
+<button onclick="mostrarDica()">Mostrar dica</button>
+`;
+
+area.appendChild(div);
+
+}
+
+function verificarResposta(){
+
+let enigmas = JSON.parse(localStorage.getItem("enigmas") || "[]");
+let fase = parseInt(localStorage.getItem("fase") || "0");
+
+let respostasUsuarios = JSON.parse(localStorage.getItem("respostasUsuarios") || "[]");
+
+const respostaUsuario = document
+.getElementById("respostaUsuario")
+.value
+.toLowerCase()
+.trim();
+
+respostasUsuarios.push("Enigma " + (fase+1) + ": " + respostaUsuario);
+
+localStorage.setItem("respostasUsuarios",JSON.stringify(respostasUsuarios));
+
+if(enigmas[fase].resposta.includes(respostaUsuario)){
+
+alert("Resposta correta");
+
+fase++;
+
+localStorage.setItem("fase",fase);
+
+mostrarEnigma();
+
+}else{
+
+alert("Resposta incorreta");
+
+}
+
+}
+
+function mostrarDica(){
+
+let enigmas = JSON.parse(localStorage.getItem("enigmas") || "[]");
+let fase = parseInt(localStorage.getItem("fase") || "0");
+
+if(enigmas[fase].dica){
+alert("Dica: " + enigmas[fase].dica);
+}else{
+alert("Sem dica");
+}
+
+}
+
+function verRespostas(){
+
+const area = document.getElementById("respostasArea");
+
+let respostas = JSON.parse(localStorage.getItem("respostasUsuarios") || "[]");
+
+area.innerHTML = "<h3>Respostas registradas</h3>";
+
+if(respostas.length === 0){
+area.innerHTML += "<p>Nenhuma resposta ainda.</p>";
+return;
+}
+
+respostas.forEach(r=>{
+area.innerHTML += "<p>"+r+"</p>";
+});
+
+}
+
+mostrarEnigma();
+
+</script>
+
+</body>
+</html>
+```
